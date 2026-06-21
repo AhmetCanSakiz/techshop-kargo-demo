@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas Kargo — Gönderi Takip</title>
+<style>
+  :root {
+    --brand: #d9342b;
+    --brand-dark: #a8241d;
+    --ink: #1c2430;
+    --muted: #6b7785;
+    --line: #e3e8ee;
+    --bg: #f4f6f9;
+    --ok: #1f9d55;
+    --warn: #e08a00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: #fff;
+    border-bottom: 3px solid var(--brand);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    width: 38px; height: 38px; border-radius: 8px;
+    background: var(--brand);
+    display: grid; place-items: center;
+    color: #fff; font-weight: 800; font-size: 20px;
+  }
+  .brand-name { font-size: 20px; font-weight: 700; }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .search-card {
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 14px; padding: 22px;
+    box-shadow: 0 6px 20px rgba(20,30,45,.05);
+  }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .row { display: flex; gap: 10px; }
+  input[type=text] {
+    flex: 1; padding: 14px 16px; font-size: 16px;
+    border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  input[type=text]:focus { border-color: var(--brand); }
+  button {
+    padding: 14px 26px; font-size: 16px; font-weight: 700;
+    color: #fff; background: var(--brand); border: 0;
+    border-radius: 10px; cursor: pointer;
+  }
+  button:hover { background: var(--brand-dark); }
+  .hint { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .hint code {
+    background: #eef1f5; padding: 2px 7px; border-radius: 5px;
+    cursor: pointer; font-size: 12px;
+  }
+
+  #result { margin-top: 28px; }
+  .result-card {
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 6px 20px rgba(20,30,45,.05);
+  }
+  .result-head {
+    padding: 20px 22px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .tracking-no { font-size: 13px; color: var(--muted); }
+  .tracking-no b { color: var(--ink); font-size: 16px; letter-spacing: .5px; }
+  .status-badge {
+    padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  }
+  .s-delivered { background: #e6f6ec; color: var(--ok); }
+  .s-transit   { background: #eaf1fb; color: #1763c9; }
+  .s-out       { background: #fff2dc; color: var(--warn); }
+  .s-branch    { background: #f0ecfb; color: #6b3fd1; }
+
+  .meta { padding: 16px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border-bottom: 1px solid var(--line); }
+  .meta div span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .meta div b { font-size: 15px; }
+
+  .timeline { padding: 22px; }
+  .timeline h3 { margin: 0 0 16px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .event { position: relative; padding: 0 0 22px 28px; }
+  .event:last-child { padding-bottom: 0; }
+  .event::before {
+    content: ""; position: absolute; left: 6px; top: 4px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #c7cfd9;
+  }
+  .event:first-child::before { background: var(--brand); box-shadow: 0 0 0 4px rgba(217,52,43,.15); }
+  .event::after {
+    content: ""; position: absolute; left: 11px; top: 14px;
+    width: 2px; height: calc(100% - 10px); background: var(--line);
+  }
+  .event:last-child::after { display: none; }
+  .event .e-time { font-size: 12px; color: var(--muted); }
+  .event .e-text { font-size: 15px; font-weight: 600; margin: 2px 0; }
+  .event .e-place { font-size: 13px; color: var(--muted); }
+
+  .not-found {
+    background: #fff; border: 1px solid #f3d6d4; border-radius: 14px;
+    padding: 26px; text-align: center; color: var(--brand-dark);
+  }
+  .not-found b { display: block; font-size: 16px; margin-bottom: 4px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">A</div>
+    <div>
+      <div class="brand-name">Atlas Kargo</div>
+      <div class="brand-sub">Gönderi Takip Sistemi</div>
+    </div>
+  </header>
+
+  <main>
+    <h1>Gönderini Takip Et</h1>
+    <p class="lead">Takip numaranı gir, gönderinin güncel durumunu anında gör.</p>
+
+    <div class="search-card">
+      <label for="trackingInput">Takip Numarası</label>
+      <div class="row">
+        <input type="text" id="trackingInput" placeholder="Örn: TS100412" autocomplete="off" />
+        <button id="trackBtn" onclick="track()">Sorgula</button>
+      </div>
+      <div class="hint">
+        Deneme numaraları:
+        <code onclick="fill(this)">TS100412</code>
+        <code onclick="fill(this)">TS100355</code>
+        <code onclick="fill(this)">TS100288</code>
+        <code onclick="fill(this)">TS100199</code>
+      </div>
+    </div>
+
+    <div id="result"></div>
+  </main>
+
+  <footer>Atlas Kargo &copy; 2026 — Bu sayfa eğitim/demo amaçlıdır.</footer>
+
+<script>
+  // ---- Sahte sipariş veritabanı (TechShop demo) ----
+  const DB = {
+    "TS100412": {
+      status: "Dağıtımda",
+      cls: "s-out",
+      alici: "Mehmet Yılmaz",
+      sehir: "İstanbul / Kadıköy",
+      urun: "Kablosuz Kulaklık (TechShop)",
+      tahmini: "21 Haziran 2026, bugün",
+      events: [
+        { t: "21.06.2026 08:42", x: "Gönderi dağıtıma çıktı", p: "Kadıköy Dağıtım Şubesi" },
+        { t: "21.06.2026 06:10", x: "Şubeye ulaştı", p: "Kadıköy Dağıtım Şubesi" },
+        { t: "20.06.2026 23:30", x: "Transfer merkezinden ayrıldı", p: "Anadolu Aktarma Merkezi" },
+        { t: "20.06.2026 17:05", x: "Kargo teslim alındı", p: "TechShop Lojistik Merkezi" }
+      ]
+    },
+    "TS100355": {
+      status: "Teslim Edildi",
+      cls: "s-delivered",
+      alici: "Ayşe Demir",
+      sehir: "Ankara / Çankaya",
+      urun: "Akıllı Saat (TechShop)",
+      tahmini: "19 Haziran 2026 (tamamlandı)",
+      events: [
+        { t: "19.06.2026 14:22", x: "Gönderi teslim edildi — İmza: A.Demir", p: "Çankaya" },
+        { t: "19.06.2026 09:15", x: "Gönderi dağıtıma çıktı", p: "Çankaya Dağıtım Şubesi" },
+        { t: "18.06.2026 22:40", x: "Transfer merkezine ulaştı", p: "Ankara Aktarma Merkezi" },
+        { t: "18.06.2026 16:00", x: "Kargo teslim alındı", p: "TechShop Lojistik Merkezi" }
+      ]
+    },
+    "TS100288": {
+      status: "Yolda",
+      cls: "s-transit",
+      alici: "Can Aydın",
+      sehir: "İzmir / Bornova",
+      urun: "Mekanik Klavye (TechShop)",
+      tahmini: "22 Haziran 2026",
+      events: [
+        { t: "21.06.2026 03:18", x: "Transfer merkezleri arasında taşınıyor", p: "Ege Aktarma Merkezi" },
+        { t: "20.06.2026 19:50", x: "Çıkış transfer merkezinden ayrıldı", p: "İstanbul Aktarma Merkezi" },
+        { t: "20.06.2026 15:30", x: "Kargo teslim alındı", p: "TechShop Lojistik Merkezi" }
+      ]
+    },
+    "TS100199": {
+      status: "Şubede Bekliyor",
+      cls: "s-branch",
+      alici: "Zeynep Kara",
+      sehir: "Bursa / Nilüfer",
+      urun: "Taşınabilir SSD 1TB (TechShop)",
+      tahmini: "Şubeden teslim alınmayı bekliyor",
+      events: [
+        { t: "20.06.2026 11:05", x: "Adreste bulunamadı — şubeye yönlendirildi", p: "Nilüfer Dağıtım Şubesi" },
+        { t: "20.06.2026 08:30", x: "Gönderi dağıtıma çıktı", p: "Nilüfer Dağıtım Şubesi" },
+        { t: "19.06.2026 21:15", x: "Transfer merkezine ulaştı", p: "Bursa Aktarma Merkezi" },
+        { t: "19.06.2026 16:45", x: "Kargo teslim alındı", p: "TechShop Lojistik Merkezi" }
+      ]
+    }
+  };
+
+  function fill(el) {
+    document.getElementById("trackingInput").value = el.textContent.trim();
+  }
+
+  function track() {
+    const raw = document.getElementById("trackingInput").value.trim().toUpperCase();
+    const box = document.getElementById("result");
+    const rec = DB[raw];
+
+    if (!raw) {
+      box.innerHTML = '<div class="not-found"><b>Lütfen bir takip numarası girin.</b></div>';
+      return;
+    }
+    if (!rec) {
+      box.innerHTML = '<div class="not-found"><b>Gönderi bulunamadı.</b>"' + raw + '" numarasına ait kayıt yok. Numarayı kontrol edip tekrar deneyin.</div>';
+      return;
+    }
+
+    const evHtml = rec.events.map(e => `
+      <div class="event">
+        <div class="e-time">${e.t}</div>
+        <div class="e-text">${e.x}</div>
+        <div class="e-place">${e.p}</div>
+      </div>`).join("");
+
+    box.innerHTML = `
+      <div class="result-card">
+        <div class="result-head">
+          <div class="tracking-no">Takip Numarası<br><b>${raw}</b></div>
+          <div class="status-badge ${rec.cls}">${rec.status}</div>
+        </div>
+        <div class="meta">
+          <div><span>Alıcı</span><b>${rec.alici}</b></div>
+          <div><span>Varış</span><b>${rec.sehir}</b></div>
+          <div><span>Ürün</span><b>${rec.urun}</b></div>
+          <div><span>Tahmini Teslim</span><b>${rec.tahmini}</b></div>
+        </div>
+        <div class="timeline">
+          <h3>Hareket Geçmişi</h3>
+          ${evHtml}
+        </div>
+      </div>`;
+  }
+
+  // Enter ile sorgula
+  document.getElementById("trackingInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") track();
+  });
+</script>
+</body>
+</html>
